@@ -1,0 +1,8 @@
+build/
+dist/
+*.mtmod
+*.py[co]
+*.log
+.venv/
+__pycache__/
+.env

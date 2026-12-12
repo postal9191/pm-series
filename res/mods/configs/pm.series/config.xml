@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<enabled>true</enabled>
+	<dryRun>false</dryRun>
+	<notify>true</notify>
+	<branches>0,2,3</branches>
+	<cooldown>90</cooldown>
+	<paceRatio>1.0</paceRatio>
+	<tick>60</tick>
+	<verbose>false</verbose>
+	<logFile>pm.series.log</logFile>
+</root>
