@@ -211,6 +211,43 @@ def testKillsAverage():
 
 
 # ---------------------------------------------------------------- цикл в ангаре
+def testNoCredits():
+    # B-15: the only limited series is on the honors side.
+    cfg = fake_client.config(add=True, addGoal=3, addLimit=10)
+    cfg['battlesSeries'] = cfg.pop('battlesSeriesAdv')
+    row = {'goal': 3, 'battles': []}
+    q = fake_client.FakeQuest(615, 3, cfg, {'battlesSeries': row}, mainCompleted=True)
+    for played in range(11):
+        row['battles'] = [0] * played
+        decision = mod.reasonToReset(q)
+        check('B-15 zero credits after %d' % played, bool(decision) == (played > 0), decision)
+    for played in (2, 4, 5, 6, 9):
+        row['battles'] = [0] * (played - 1) + [1]
+        decision = mod.reasonToReset(q)
+        check('B-15 one credit after %d' % played,
+              (decision[2] if decision else None) == ('low_pace' if played == 5 else None))
+    row['battles'] = [1, 1, 0, 0, 0]
+    check('B-15 two credits at midpoint', mod.reasonToReset(q) is None)
+    row['battles'] = [0] * 4
+    q.mainCompleted = False
+    check('honors inactive', mod.reasonToReset(q) is None)
+    q.mainCompleted = True
+    check('main catch-up', bool(mod.reasonToReset(quest(main=[0, 0]))))
+    check('numeric zero before midpoint', mod.reasonToReset(numericQuest(0, 4, limit=10)) is None)
+    check('numeric zero after midpoint', mod.reasonToReset(numericQuest(0, 6, limit=10)) is None)
+
+    guard, log = newGuard()
+    fake_client.addQuest(q)
+    guard._tick()
+    guard._tick()
+    player = fake_client.STATE['player']
+    check('B-15 only one request', isinstance(player, fake_client.FakePlayer) and
+          player.resetCalls == [([615], 3)])
+    row['battles'] = []
+    guard._tick()
+    check('B-15 honors reset verified', any('reset verified quest=615 stage=add' in s for s in log.lines))
+
+
 def testTick():
     player = lambda: fake_client.STATE['player']
 
@@ -390,7 +427,7 @@ def testResponses():
 
 def main():
     for name, func in (('pure', testPure), ('kills', testKillsAverage), ('responses', testResponses),
-                       ('tick', testTick),
+                       ('no credits', testNoCredits), ('tick', testTick),
                        ('reselect', testReselect), ('multiple', testMultipleQuests)):
         try:
             func()

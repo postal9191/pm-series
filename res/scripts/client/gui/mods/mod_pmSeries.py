@@ -11,7 +11,7 @@ from helpers import dependency
 from skeletons.gui.server_events import IEventsCache
 
 MOD_ID = 'pm.series'
-VERSION = '1.0'
+VERSION = '1.1'
 HALF_GOAL_PERCENT = 40
 
 CONFIG_PATH = 'mods/configs/pm.series/config.xml'
@@ -21,6 +21,7 @@ MAX_LOG_SIZE = 4 * 1024 * 1024
 
 REASON_TEXT = {
     'first_battle_failed': u'первый бой серии не выполнен',
+    'no_credits': u'в серии пока нет зачётных боёв',
     'low_pace': u'в середине серии накоплено меньше 40% цели',
     'behind_pace': u'первый бой ниже среднего',
 }
@@ -248,10 +249,11 @@ def reasonToReset(quest, paceRatio=1.0):
     _, header, metric, done, played, goal, limit = rows[0]
     if done >= goal or played == 0:
         return None
-    if played == 1:
-        if metric is None and done == 0:
-            reason = 'first_battle_failed'
-        elif metric is not None and done * limit < goal * paceRatio:
+    # A series of misses can first appear in the garage after several battles.
+    if metric is None and done == 0:
+        reason = 'first_battle_failed' if played == 1 else 'no_credits'
+    elif played == 1:
+        if metric is not None and done * limit < goal * paceRatio:
             reason = 'behind_pace'
         else:
             return None
